@@ -235,6 +235,6 @@ int WINAPI wWinMain(HINSTANCE hi,HINSTANCE,PWSTR,int show){
  wchar_t exe[MAX_PATH];GetModuleFileNameW(0,exe,MAX_PATH);wstring dir=exe;dir.resize(dir.rfind(L'\\'));
  for(auto f:{L"Poppins-Regular.ttf",L"Tajawal-Regular.ttf",L"ZenKakuGothicNew-Regular.ttf"})AddFontResourceExW((dir+L"\\fonts\\"+f).c_str(),FR_PRIVATE,0);
  LANGID u=PRIMARYLANGID(GetUserDefaultUILanguage());lang=u==LANG_ARABIC?1:u==LANG_JAPANESE?2:0;
- WNDCLASSW c{};c.lpfnWndProc=proc;c.hInstance=hi;c.lpszClassName=L"TvxDup";c.hCursor=LoadCursor(0,IDC_ARROW);c.hbrBackground=CreateSolidBrush(RGB(253,248,243));RegisterClassW(&c);
+ WNDCLASSW c{};c.lpfnWndProc=proc;c.hInstance=hi;c.lpszClassName=L"TvxDup";c.hIcon=LoadIconW(hi,MAKEINTRESOURCEW(1));c.hCursor=LoadCursor(0,IDC_ARROW);c.hbrBackground=CreateSolidBrush(RGB(253,248,243));RegisterClassW(&c);
  win=CreateWindowW(c.lpszClassName,L"Tavrynexo Dup Cleaner",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,S(1080),S(720),0,0,hi,0);
  build();ShowWindow(win,show);MSG m;while(GetMessageW(&m,0,0,0)){if(!IsDialogMessageW(win,&m)){TranslateMessage(&m);DispatchMessageW(&m);}}return 0;}
