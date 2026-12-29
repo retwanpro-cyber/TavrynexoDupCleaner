@@ -18,15 +18,15 @@ jobs:
             Invoke-WebRequest "$base/$($f[0])/$($f[1])-Regular.ttf" -OutFile "pkg/fonts/$($f[1])-Regular.ttf"
             Invoke-WebRequest "$base/$($f[0])/OFL.txt" -OutFile "pkg/fonts/$($f[1])-OFL.txt"
           }
-          Add-Type -AssemblyName System.Drawing
-          foreach ($i in @(@('StoreLogo',50), @('Square44',44), @('Square150',150))) {
-            $n = $i[1]; $b = New-Object Drawing.Bitmap($n, $n); $g = [Drawing.Graphics]::FromImage($b)
-            $g.Clear([Drawing.Color]::FromArgb(54,32,61))
-            $g.FillRectangle((New-Object Drawing.SolidBrush([Drawing.Color]::FromArgb(242,230,220))), [int]($n*0.2), [int]($n*0.2), [int]($n*0.42), [int]($n*0.42))
-            $g.FillRectangle((New-Object Drawing.SolidBrush([Drawing.Color]::FromArgb(226,88,62))), [int]($n*0.38), [int]($n*0.38), [int]($n*0.42), [int]($n*0.42))
-            $b.Save("$pwd/pkg/Assets/$($i[0]).png", [Drawing.Imaging.ImageFormat]::Png)
-          }
+          Copy-Item assets/*.png pkg/Assets
           $mk = Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits/10/bin/*/x64/makeappx.exe" | Sort-Object FullName | Select-Object -Last 1
+          $pri = Join-Path $mk.DirectoryName 'makepri.exe'
+          & $pri createconfig /cf priconfig.xml /dq en-US /o
+          [xml]$x = Get-Content priconfig.xml
+          $x.resources.packaging | ForEach-Object { if ($_) { [void]$x.resources.RemoveChild($_) } }
+          $x.Save("$pwd/priconfig.xml")
+          & $pri new /pr pkg /cf priconfig.xml /mn pkg/AppxManifest.xml /of pkg/resources.pri /o
+          if ($LASTEXITCODE) { exit 1 }
           & $mk.FullName pack /d pkg /p TavrynexoDupCleaner.msix /o
           if ($LASTEXITCODE) { exit 1 }
       - uses: actions/upload-artifact@v4
