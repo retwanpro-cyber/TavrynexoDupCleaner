@@ -1,0 +1,35 @@
+name: Build MSIX
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cmake -S . -B build -A x64
+          cmake --build build --config Release
+      - shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory pkg/Assets, pkg/fonts | Out-Null
+          Copy-Item build/Release/TavrynexoDupCleaner.exe, AppxManifest.xml, PRIVACY.md pkg
+          $base = 'https://raw.githubusercontent.com/google/fonts/main/ofl'
+          foreach ($f in @(@('poppins','Poppins'), @('tajawal','Tajawal'), @('zenkakugothicnew','ZenKakuGothicNew'))) {
+            Invoke-WebRequest "$base/$($f[0])/$($f[1])-Regular.ttf" -OutFile "pkg/fonts/$($f[1])-Regular.ttf"
+            Invoke-WebRequest "$base/$($f[0])/OFL.txt" -OutFile "pkg/fonts/$($f[1])-OFL.txt"
+          }
+          Add-Type -AssemblyName System.Drawing
+          foreach ($i in @(@('StoreLogo',50), @('Square44',44), @('Square150',150))) {
+            $n = $i[1]; $b = New-Object Drawing.Bitmap($n, $n); $g = [Drawing.Graphics]::FromImage($b)
+            $g.Clear([Drawing.Color]::FromArgb(54,32,61))
+            $g.FillRectangle((New-Object Drawing.SolidBrush([Drawing.Color]::FromArgb(242,230,220))), [int]($n*0.2), [int]($n*0.2), [int]($n*0.42), [int]($n*0.42))
+            $g.FillRectangle((New-Object Drawing.SolidBrush([Drawing.Color]::FromArgb(226,88,62))), [int]($n*0.38), [int]($n*0.38), [int]($n*0.42), [int]($n*0.42))
+            $b.Save("$pwd/pkg/Assets/$($i[0]).png", [Drawing.Imaging.ImageFormat]::Png)
+          }
+          $mk = Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits/10/bin/*/x64/makeappx.exe" | Sort-Object FullName | Select-Object -Last 1
+          & $mk.FullName pack /d pkg /p TavrynexoDupCleaner.msix /o
+          if ($LASTEXITCODE) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TavrynexoDupCleaner-MSIX
+          path: TavrynexoDupCleaner.msix
